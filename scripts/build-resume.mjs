@@ -136,6 +136,20 @@ function extractAbout(html) {
       .filter(Boolean);
   };
 
+  const linkedList = (block) => {
+    if (!block) return [];
+    return block
+      .find('li')
+      .map((_, li) => {
+        const $li = $(li);
+        const text = squash($li.text());
+        const href = $li.find('a').first().attr('href') || null;
+        return text ? { text, href } : null;
+      })
+      .get()
+      .filter(Boolean);
+  };
+
   const required = ['Details', 'Education', 'Experience', 'Certifications', 'Skills'];
   const missing = required.filter((k) => !sections[k]);
   if (missing.length) throw new Error(`About page is missing section(s): ${missing.join(', ')}`);
@@ -149,7 +163,7 @@ function extractAbout(html) {
     location: locationEntry.meta,
     education: timeline(sections.Education),
     experience: timeline(sections.Experience),
-    certifications: list(sections.Certifications),
+    certifications: linkedList(sections.Certifications),
     skills: list(sections.Skills),
   };
 }
@@ -233,7 +247,11 @@ function buildHtml({ tagline, about, projects, template }) {
     INTERESTS: CONFIG.interests.map((s) => `<li>${esc(s)}</li>`).join('\n          '),
     EDUCATION: about.education.map(orgBlock).join('\n    '),
     EXPERIENCE: about.experience.map(orgBlock).join('\n    '),
-    CERTIFICATIONS: about.certifications.map((c) => `<li>${esc(c)}</li>`).join('\n      '),
+    CERTIFICATIONS: about.certifications
+      .map((c) =>
+        c.href ? `<li><a href="${esc(c.href)}">${esc(c.text)}</a></li>` : `<li>${esc(c.text)}</li>`
+      )
+      .join('\n      '),
     SKILLS: skills,
     PROJECTS: renderProjects(page2Projects),
     PROJECTS_PAGE3: renderProjects(page3Projects),
